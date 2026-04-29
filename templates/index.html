@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>JobLens — AI Job Intelligence</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #080808;
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 50px 20px;
+    }
+
+    .logo {
+      font-size: 2.8rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -1px;
+    }
+
+    .tagline { color: #555; font-size: 0.95rem; margin-top: 6px; margin-bottom: 6px; }
+
+    .mission {
+      color: #7c3aed;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 36px;
+    }
+
+    textarea {
+      width: 100%;
+      max-width: 720px;
+      height: 220px;
+      background: #111;
+      border: 1.5px solid #222;
+      border-radius: 14px;
+      padding: 20px;
+      color: #fff;
+      font-size: 0.92rem;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.3s;
+      font-family: 'Segoe UI', sans-serif;
+      line-height: 1.6;
+    }
+
+    textarea:focus { border-color: #7c3aed; }
+    textarea::placeholder { color: #333; }
+
+    .btn {
+      margin-top: 14px;
+      padding: 15px 40px;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      width: 100%;
+      max-width: 720px;
+      transition: opacity 0.2s;
+    }
+
+    .btn:hover { opacity: 0.88; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .loader {
+      display: none;
+      margin-top: 28px;
+      font-size: 0.92rem;
+      color: #7c3aed;
+      animation: pulse 1.4s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.2; }
+    }
+
+    .results {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      max-width: 720px;
+      margin-top: 44px;
+      gap: 14px;
+    }
+
+    /* SCORE HERO */
+    .score-hero {
+      background: #111;
+      border: 1.5px solid #1e1e1e;
+      border-radius: 20px;
+      padding: 36px;
+      text-align: center;
+    }
+
+    .score-number {
+      font-size: 5rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      line-height: 1;
+    }
+
+    .score-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #444;
+      margin-top: 8px;
+      margin-bottom: 20px;
+    }
+
+    .score-bar-bg {
+      background: #1e1e1e;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      border-radius: 999px;
+      transition: width 1.2s ease;
+      width: 0%;
+    }
+
+    .verdict-badge {
+      display: inline-block;
+      padding: 10px 28px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      letter-spacing: 0.5px;
+      margin-bottom: 8px;
+    }
+
+    .verdict-APPLY { background: rgba(16,185,129,0.15); color: #10b981; border: 1.5px solid rgba(16,185,129,0.3); }
+    .verdict-APPLYStructuredGrowth { background: rgba(16,185,129,0.15); color: #10b981; border: 1.5px solid rgba(16,185,129,0.3); }
+    .verdict-APPLYHighGrowthHighPressure { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1.5px solid rgba(245,158,11,0.3); }
+    .verdict-CONDITIONAL { background: rgba(245,158,11,0.12); color: #f59e0b; border: 1.5px solid rgba(245,158,11,0.3); }
+    .verdict-CONDITIONALExploitativeTradeOff { background: rgba(239,68,68,0.08); color: #f87171; border: 1.5px solid rgba(239,68,68,0.2); }
+    .verdict-SKIP { background: rgba(239,68,68,0.1); color: #ef4444; border: 1.5px solid rgba(239,68,68,0.25); }
+    .verdict-HIGHRISK { background: rgba(239,68,68,0.15); color: #ff6b6b; border: 1.5px solid rgba(239,68,68,0.4); }
+    .verdict-PREDATORYSCAMSIGNAL { background: rgba(239,68,68,0.25); color: #ff3333; border: 2px solid rgba(239,68,68,0.6); }
+    .verdict-PREDATORYSCAM { background: rgba(239,68,68,0.25); color: #ff3333; border: 2px solid rgba(239,68,68,0.6); }
+
+    .verdict-context {
+      font-size: 0.75rem;
+      color: #666;
+      margin-top: 6px;
+      letter-spacing: 0.5px;
+      margin-bottom: 14px;
+    }
+
+    .meta-badges {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      margin-bottom: 16px;
+    }
+
+    .meta-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      background: rgba(124,58,237,0.12);
+      color: #a78bfa;
+      border: 1px solid rgba(124,58,237,0.2);
+    }
+
+    .verdict-reason {
+      font-size: 0.9rem;
+      color: #888;
+      line-height: 1.7;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    /* ROAST */
+    .roast-card {
+      background: linear-gradient(135deg, rgba(124,58,237,0.1), rgba(6,182,212,0.05));
+      border: 1.5px solid rgba(124,58,237,0.2);
+      border-radius: 16px;
+      padding: 22px 26px;
+      font-size: 1rem;
+      color: #c4b5fd;
+      font-style: italic;
+      line-height: 1.6;
+      text-align: center;
+    }
+
+    .roast-label {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #7c3aed;
+      margin-bottom: 8px;
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    /* CARDS */
+    .card {
+      background: #111;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1.5px solid #1a1a1a;
+    }
+
+    .card h3 {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #444;
+      margin-bottom: 16px;
+      font-weight: 700;
+    }
+
+    /* PREDATORY */
+    .predatory-top {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .predatory-score {
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: #ef4444;
+    }
+
+    .predatory-label {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #aaa;
+    }
+
+    .predatory-bar-bg {
+      background: #1a1a1a;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .predatory-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #ef4444);
+      border-radius: 999px;
+      transition: width 1s ease;
+    }
+
+    .predatory-category { margin-top: 12px; }
+
+    .predatory-cat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ef4444;
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+
+    /* SUB SCORES */
+    .sub-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .sub-item {
+      background: #0d0d0d;
+      border-radius: 12px;
+      padding: 16px;
+      border: 1px solid #1a1a1a;
+    }
+
+    .sub-item .sub-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #555;
+      margin-bottom: 6px;
+    }
+
+    .data-stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #1a1a1a;
+      font-size: 0.85rem;
+    }
+    .data-stat:last-child { border-bottom: none; }
+    .data-stat-label { color: #666; }
+    .data-stat-val { color: #a78bfa; font-weight: 600; }
+    .skill-gap-section { margin-bottom: 14px; }
+    .skill-gap-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #555;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .sub-item .sub-val {
+      font-size: 1.5rem;
+      font-weight: 800;
+      color: #a78bfa;
+    }
+
+    .sub-item .sub-bar-bg {
+      background: #1a1a1a;
+      border-radius: 999px;
+      height: 5px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+
+    .sub-item .sub-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 1s ease;
+    }
+
+    /* CAREER PATH */
+    .career-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #1a1a1a;
+      font-size: 0.88rem;
+    }
+
+    .career-row:last-child { border-bottom: none; }
+    .career-name { color: #ccc; }
+    .career-fit { font-weight: 600; font-size: 0.82rem; }
+
+    /* AMBITION MATCH */
+    .ambition-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid #1a1a1a;
+      font-size: 0.88rem;
+    }
+
+    .ambition-row:last-child { border-bottom: none; }
+    .ambition-label { color: #aaa; }
+    .ambition-val { font-weight: 700; font-size: 1rem; }
+
+    /* SALARY */
+    .salary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      text-align: center;
+    }
+
+    .salary-item .s-label { font-size: 0.72rem; color: #555; margin-bottom: 4px; }
+
+    .salary-item .s-value {
+      font-size: 1.4rem;
+      font-weight: 800;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .confidence-badge {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .conf-high { background: rgba(16,185,129,0.1); color: #10b981; }
+    .conf-medium { background: rgba(245,158,11,0.1); color: #f59e0b; }
+    .conf-low { background: rgba(239,68,68,0.1); color: #ef4444; }
+
+    /* DEMAND */
+    .demand-score-val {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #a78bfa;
+      margin-bottom: 8px;
+    }
+
+    .demand-bar-bg {
+      background: #1a1a1a;
+      border-radius: 999px;
+      height: 8px;
+      overflow: hidden;
+    }
+
+    .demand-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #7c3aed, #06b6d4);
+      border-radius: 999px;
+      transition: width 1s ease;
+    }
+
+    /* RED FLAGS */
+    .flag-category { margin-bottom: 14px; }
+
+    .flag-category-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ef4444;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .tags { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tag {
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .tag.red { background: rgba(239,68,68,0.1); color: #ef4444; border: 1px solid rgba(239,68,68,0.2); }
+    .tag.purple { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.2); }
+
+    /* BENCHMARK */
+    .benchmark-box {
+      background: rgba(6,182,212,0.06);
+      border: 1px solid rgba(6,182,212,0.15);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.88rem;
+      color: #67e8f9;
+      line-height: 1.6;
+    }
+
+    /* FIT ANALYSIS */
+    .fit-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .fit-box { border-radius: 12px; padding: 16px; }
+    .fit-box.good { background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.15); }
+    .fit-box.bad { background: rgba(239,68,68,0.07); border: 1px solid rgba(239,68,68,0.15); }
+    .fit-box .fit-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1.5px; font-weight: 700; margin-bottom: 8px; }
+    .fit-box.good .fit-label { color: #10b981; }
+    .fit-box.bad .fit-label { color: #ef4444; }
+    .fit-box .fit-text { font-size: 0.85rem; color: #aaa; line-height: 1.6; }
+
+    /* PROSE */
+    .prose { font-size: 0.88rem; color: #999; line-height: 1.75; }
+
+    /* TIP */
+    .tip-box {
+      background: rgba(124,58,237,0.07);
+      border: 1px solid rgba(124,58,237,0.18);
+      border-radius: 10px;
+      padding: 14px 18px;
+      font-size: 0.88rem;
+      color: #c4b5fd;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="logo">🔍 JobLens</div>
+  <p class="tagline">Paste any job description. Know instantly if it's worth your time.</p>
+  <p class="mission">AI that protects your ambition</p>
+
+  <textarea id="jd" placeholder="Paste the full job description here..."></textarea>
+  <button class="btn" onclick="analyze()" id="analyzeBtn">Analyze This Job →</button>
+  <div class="loader" id="loader">🧠 JobLens is reading between the lines...</div>
+
+  <div class="results" id="results">
+
+    <!-- WORTH IT SCORE -->
+    <div class="score-hero">
+      <div class="score-label">Worth It Score</div>
+      <div class="score-number" id="scoreNum">0</div>
+      <div class="score-label">/100</div>
+      <div class="score-bar-bg">
+        <div class="score-bar-fill" id="scoreBar"></div>
+      </div>
+      <div class="verdict-badge" id="verdictBadge"></div>
+      <div class="verdict-context" id="verdictContext"></div>
+      <div class="meta-badges">
+        <span class="meta-badge" id="roleTierBadge"></span>
+        <span class="meta-badge" id="functionBadge"></span>
+        <span class="meta-badge" id="startupTypeBadge"></span>
+        <span class="meta-badge" id="strategicCatBadge"></span>
+        <span class="meta-badge" id="pressureBadge"></span>
+      </div>
+      <p class="verdict-reason" id="verdictReason"></p>
+    </div>
+
+    <!-- ROAST -->
+    <div class="roast-card">
+      <div class="roast-label">🔥 JobLens Roast</div>
+      <div id="roastText"></div>
+    </div>
+
+    <!-- PREDATORY RISK -->
+    <div class="card">
+      <h3>🛡️ Predatory Risk Assessment</h3>
+      <div class="predatory-top">
+        <div class="predatory-score" id="predatoryScore"></div>
+        <div class="predatory-label" id="predatoryLabel"></div>
+      </div>
+      <div class="predatory-bar-bg">
+        <div class="predatory-bar-fill" id="predatoryBar" style="width:0%"></div>
+      </div>
+      <div id="predatoryHits" style="margin-top:14px"></div>
+    </div>
+
+    <!-- INTELLIGENCE BREAKDOWN -->
+    <div class="card">
+      <h3>⚡ Intelligence Breakdown</h3>
+      <div class="sub-grid" id="subGrid"></div>
+    </div>
+
+    <!-- CAREER PATH -->
+    <div class="card">
+      <h3>🚀 Career Path Value</h3>
+      <div id="careerPaths"></div>
+    </div>
+
+    <!-- CAREER MOBILITY -->
+    <div class="card">
+      <h3>🔄 Career Mobility Paths</h3>
+      <div id="careerMobility"></div>
+    </div>
+
+    <!-- CEILING PROFILE -->
+    <div class="card">
+      <h3>📊 Career Ceiling & Automation Risk</h3>
+      <div id="ceilingProfile"></div>
+    </div>
+
+    <!-- AMBITION MATCH -->
+    <div class="card">
+      <h3>🎯 Ambition Match</h3>
+      <div id="ambitionGrid"></div>
+    </div>
+
+    <!-- SALARY -->
+    <div class="card">
+      <h3>💰 Salary Estimate</h3>
+      <div class="salary-grid" id="salaryGrid"></div>
+      <div style="text-align:center">
+        <span class="confidence-badge" id="confBadge"></span>
+      </div>
+    </div>
+
+    <!-- DEMAND -->
+    <div class="card">
+      <h3>📊 Market Demand Score</h3>
+      <div class="demand-score-val" id="demandVal"></div>
+      <div class="demand-bar-bg">
+        <div class="demand-bar-fill" id="demandBar" style="width:0%"></div>
+      </div>
+    </div>
+
+    <!-- BENCHMARK -->
+    <div class="card">
+      <h3>📈 Market Benchmark</h3>
+      <div class="benchmark-box" id="benchmarkBox"></div>
+    </div>
+
+    <!-- COMPETITION INTELLIGENCE -->
+    <div class="card">
+      <h3>⚔️ Competition Intelligence</h3>
+      <div id="competitionData"></div>
+    </div>
+
+    <!-- SKILL GAP -->
+    <div class="card">
+      <h3>🔬 Skill Gap Analysis</h3>
+      <div id="skillGapData"></div>
+    </div>
+
+    <!-- DATA PROOF -->
+    <div class="card">
+      <h3>📂 Data Intelligence Source</h3>
+      <div id="dataProof"></div>
+    </div>
+
+    <!-- RED FLAGS -->
+    <div class="card">
+      <h3>🚨 Red Flags Detected</h3>
+      <div id="redFlagsContainer"></div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="card">
+      <h3>🛠️ Skills Required</h3>
+      <div class="tags" id="skillTags"></div>
+    </div>
+
+    <!-- FIT ANALYSIS -->
+    <div class="card">
+      <h3>👤 Fit Analysis</h3>
+      <div class="fit-grid">
+        <div class="fit-box good">
+          <div class="fit-label">✅ Best For</div>
+          <div class="fit-text" id="bestFor"></div>
+        </div>
+        <div class="fit-box bad">
+          <div class="fit-label">❌ Avoid If</div>
+          <div class="fit-text" id="avoidIf"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPANY READ -->
+    <div class="card">
+      <h3>🏢 Company Culture Read</h3>
+      <p class="prose" id="companyRead"></p>
+    </div>
+
+    <!-- COVER LETTER -->
+    <div class="card">
+      <h3>✍️ Your Cover Letter Opening</h3>
+      <p class="prose" id="coverLetter"></p>
+    </div>
+
+    <!-- NEGOTIATION -->
+    <div class="card">
+      <h3>💡 Negotiation Tip</h3>
+      <div class="tip-box" id="negotiationTip"></div>
+    </div>
+
+  </div>
+
+  <script>
+    async function analyze() {
+      const jd = document.getElementById("jd").value.trim();
+      if (!jd || jd.length < 50) { alert("Paste a real job description!"); return; }
+
+      const btn = document.getElementById("analyzeBtn");
+      const loader = document.getElementById("loader");
+      const results = document.getElementById("results");
+
+      btn.disabled = true;
+      loader.style.display = "block";
+      results.style.display = "none";
+
+      try {
+        const res = await fetch("/analyze", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ job_description: jd })
+        });
+        const data = await res.json();
+        if (data.error) { alert("Error: " + data.error); return; }
+
+        // Worth It Score
+        document.getElementById("scoreNum").textContent = data.worth_score;
+        setTimeout(() => {
+          document.getElementById("scoreBar").style.width = data.worth_score + "%";
+        }, 100);
+
+        // Verdict
+        const vb = document.getElementById("verdictBadge");
+        vb.textContent = data.verdict;
+        const verdictKey = (data.verdict || "").replace(/[\s\/\(\),]+/g, "");
+        vb.className = "verdict-badge verdict-" + verdictKey;
+        document.getElementById("verdictContext").textContent = data.verdict_context || "";
+        document.getElementById("verdictReason").textContent = data.verdict_reason || "";
+
+        // Meta badges
+        document.getElementById("roleTierBadge").textContent = "Tier: " + (data.role_tier || "mid");
+        document.getElementById("functionBadge").textContent = "Function: " + (data.function || "—");
+        document.getElementById("startupTypeBadge").textContent = data.startup_type || "—";
+        document.getElementById("pressureBadge").textContent = (data.sub_scores?.pressure_type) || "—";
+
+        // Roast
+        document.getElementById("roastText").textContent = data.roast || "—";
+
+        // Predatory Risk
+        const ps = data.predatory_score || 0;
+        document.getElementById("predatoryScore").textContent = ps + "/10";
+        document.getElementById("predatoryLabel").textContent = data.predatory_label || "";
+        setTimeout(() => {
+          document.getElementById("predatoryBar").style.width = (ps * 10) + "%";
+        }, 100);
+        const ph = data.predatory_hits || {};
+        const phKeys = Object.keys(ph);
+        document.getElementById("predatoryHits").innerHTML = phKeys.length === 0
+          ? `<span style="color:#10b981;font-size:0.88rem">✅ No predatory patterns detected</span>`
+          : phKeys.map(cat => `
+              <div class="predatory-category">
+                <div class="predatory-cat-label">${cat.replace(/_/g," ")}</div>
+                <div class="tags">${ph[cat].map(f => `<span class="tag red">⚠️ ${f}</span>`).join("")}</div>
+              </div>`).join("");
+
+        // Sub Scores
+        const ss = data.sub_scores || {};
+        document.getElementById("subGrid").innerHTML = `
+          <div class="sub-item">
+            <div class="sub-label">📚 Learning Potential</div>
+            <div class="sub-val">${ss.learning_potential}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.learning_potential*10}%;background:linear-gradient(90deg,#7c3aed,#06b6d4)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">💰 Salary Fairness</div>
+            <div class="sub-val">${ss.salary_fairness}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.salary_fairness*10}%;background:linear-gradient(90deg,#10b981,#06b6d4)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">📄 Resume Signal</div>
+            <div class="sub-val">${ss.resume_signal}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.resume_signal*10}%;background:linear-gradient(90deg,#7c3aed,#a78bfa)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">🔥 Burnout Risk</div>
+            <div class="sub-val">${ss.burnout_risk}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.burnout_risk*10}%;background:linear-gradient(90deg,#ef4444,#f59e0b)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">🎓 Mentorship Value</div>
+            <div class="sub-val">${ss.mentorship_value}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.mentorship_value*10}%;background:linear-gradient(90deg,#10b981,#a78bfa)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">🧠 Strategic Learning ROI</div>
+            <div class="sub-val">${ss.strategic_learning_roi}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.strategic_learning_roi*10}%;background:linear-gradient(90deg,#06b6d4,#7c3aed)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">💳 Comp Reliability</div>
+            <div class="sub-val">${ss.comp_reliability}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.comp_reliability*10}%;background:linear-gradient(90deg,#f59e0b,#10b981)"></div></div>
+          </div>
+          <div class="sub-item">
+            <div class="sub-label">🏗️ Structure Quality</div>
+            <div class="sub-val">${ss.structure_quality}/10</div>
+            <div class="sub-bar-bg"><div class="sub-bar-fill" style="width:${ss.structure_quality*10}%;background:linear-gradient(90deg,#06b6d4,#7c3aed)"></div></div>
+          </div>
+        `;
+
+        // Career Paths
+        const cp = data.career_paths || {};
+        document.getElementById("careerPaths").innerHTML = Object.entries(cp).map(([path, fit]) => `
+          <div class="career-row">
+            <span class="career-name">${path}</span>
+            <span class="career-fit">${fit}</span>
+          </div>
+        `).join("");
+
+        // Career Mobility
+        const cm = data.career_mobility || [];
+        document.getElementById("careerMobility").innerHTML = cm.length
+          ? cm.map(item => `
+              <div class="career-row">
+                <span class="career-name">${item.role}</span>
+                <span class="career-fit">${item.fit}</span>
+              </div>`).join("")
+          : `<p style="color:#444">No mobility data</p>`;
+
+        // Ambition Match
+        const am = data.ambition_match || {};
+        document.getElementById("ambitionGrid").innerHTML = Object.entries(am).map(([goal, status]) => `
+          <div class="ambition-row">
+            <span class="ambition-label">${goal}</span>
+            <span class="ambition-val">${status}</span>
+          </div>
+        `).join("");
+
+        // Salary
+        const sg = document.getElementById("salaryGrid");
+        if (data.salary_estimate) {
+          const sym = data.salary_estimate.currency === "INR" ? "₹" : "$";
+          const unit = data.salary_estimate.unit || "";
+          const isEst = data.salary_estimate.market_estimate;
+
+          let lo, av, hi;
+          if (unit === "LPA") {
+            lo = "₹" + (data.salary_estimate.low/100000).toFixed(1) + "L";
+            av = "₹" + (data.salary_estimate.average/100000).toFixed(1) + "L";
+            hi = "₹" + (data.salary_estimate.high/100000).toFixed(1) + "L";
+          } else {
+            lo = sym + data.salary_estimate.low.toLocaleString();
+            av = sym + data.salary_estimate.average.toLocaleString();
+            hi = sym + data.salary_estimate.high.toLocaleString();
+          }
+
+          sg.innerHTML = `
+            <div class="salary-item"><div class="s-label">Low</div><div class="s-value">${lo}</div></div>
+            <div class="salary-item"><div class="s-label">Average</div><div class="s-value">${av}</div></div>
+            <div class="salary-item"><div class="s-label">High</div><div class="s-value">${hi}</div></div>
+          `;
+          if (isEst) {
+            sg.innerHTML += `<p style="color:#555;font-size:0.75rem;grid-column:span 3;margin-top:8px">⚠️ Market estimate — not stated in job description</p>`;
+          }
+
+          const conf = data.salary_confidence || "low";
+          const cb = document.getElementById("confBadge");
+          cb.textContent = "Salary Confidence: " + conf.toUpperCase();
+          cb.className = "confidence-badge conf-" + conf;
+        } else {
+          sg.innerHTML = `<p style="color:#444;grid-column:span 3;font-size:0.88rem">Salary not disclosed</p>`;
+          document.getElementById("confBadge").textContent = "";
+        }
+
+        // Demand
+        const demand = data.demand_score || 0;
+        document.getElementById("demandVal").textContent = demand + " / 10";
+        setTimeout(() => {
+          document.getElementById("demandBar").style.width = (demand * 10) + "%";
+        }, 100);
+
+        // Benchmark
+        document.getElementById("benchmarkBox").textContent = data.market_benchmark || "Benchmark unavailable.";
+
+        // Competition Intelligence
+        const comp = data.competition || {};
+        document.getElementById("competitionData").innerHTML = comp.level ? `
+          <div class="data-stat">
+            <span class="data-stat-label">Competition Level</span>
+            <span class="data-stat-val">${comp.level}</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Avg Applications / Posting</span>
+            <span class="data-stat-val">${comp.avg_applies_per_posting}</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Apply Rate</span>
+            <span class="data-stat-val">${comp.apply_rate}%</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Based On</span>
+            <span class="data-stat-val">${comp.sample_size?.toLocaleString()} postings</span>
+          </div>
+          <p style="color:#888;font-size:0.82rem;margin-top:10px">${comp.advice}</p>
+        ` : `<p style="color:#444">No competition data available</p>`;
+
+        // Skill Gap
+        const sg2 = data.skill_gap || {};
+        document.getElementById("skillGapData").innerHTML = `
+          ${sg2.top_market_skills?.length ? `
+            <div class="skill-gap-section">
+              <div class="skill-gap-label">🔥 Top Skills Market Demands</div>
+              <div class="tags">${sg2.top_market_skills.map(s =>
+                `<span class="tag purple">${s}</span>`).join("")}</div>
+            </div>` : ""}
+          ${sg2.in_demand_not_in_jd?.length ? `
+            <div class="skill-gap-section">
+              <div class="skill-gap-label">⚠️ In-Demand But Not In This JD</div>
+              <div class="tags">${sg2.in_demand_not_in_jd.map(s =>
+                `<span class="tag red">${s}</span>`).join("")}</div>
+            </div>` : ""}
+          ${sg2.jd_rare_skills?.length ? `
+            <div class="skill-gap-section">
+              <div class="skill-gap-label">💎 Rare Skills This JD Asks For</div>
+              <div class="tags">${sg2.jd_rare_skills.map(s =>
+                `<span class="tag purple">${s}</span>`).join("")}</div>
+            </div>` : ""}
+        ` || `<p style="color:#444">Skill gap data unavailable</p>`;
+
+        // Data Proof
+        const mbData = data.market_benchmark_data || {};
+        const demandDet = data.demand_details || {};
+        document.getElementById("dataProof").innerHTML = `
+          <div class="data-stat">
+            <span class="data-stat-label">Similar Postings Analyzed</span>
+            <span class="data-stat-val">${(data.similar_postings_count || 0).toLocaleString()}</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Salary Sample Size</span>
+            <span class="data-stat-val">${mbData.sample_size?.toLocaleString() || "—"}</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Remote % (Similar Roles)</span>
+            <span class="data-stat-val">${mbData.remote_percentage != null ? mbData.remote_percentage + "%" : "—"}</span>
+          </div>
+          <div class="data-stat">
+            <span class="data-stat-label">Dataset Competition Level</span>
+            <span class="data-stat-val">${demandDet.competition_level || "—"}</span>
+          </div>
+          ${mbData.top_skills_in_market?.length ? `
+          <div style="margin-top:12px">
+            <div class="skill-gap-label">Market Top Skills (from dataset)</div>
+            <div class="tags" style="margin-top:6px">${mbData.top_skills_in_market.map(s =>
+              `<span class="tag purple">${s}</span>`).join("")}</div>
+          </div>` : ""}
+        `;
+        
+        // Red Flags
+        const rfc = document.getElementById("redFlagsContainer");
+        const rf = data.red_flags || {};
+        const rfKeys = Object.keys(rf);
+        if (rfKeys.length === 0) {
+          rfc.innerHTML = `<span style="color:#10b981;font-size:0.9rem">✅ No standard red flags detected</span>`;
+        } else {
+          rfc.innerHTML = rfKeys.map(cat => `
+            <div class="flag-category">
+              <div class="flag-category-label">${cat.replace(/_/g," ")}</div>
+              <div class="tags">${rf[cat].map(f => `<span class="tag red">⚠️ ${f}</span>`).join("")}</div>
+            </div>
+          `).join("");
+        }
+
+        // Skills
+        document.getElementById("skillTags").innerHTML = (data.skills_required || []).length
+          ? data.skills_required.map(s => `<span class="tag purple">${s}</span>`).join("")
+          : `<span style="color:#444">No specific tech skills detected</span>`;
+
+        // Fit
+        document.getElementById("bestFor").textContent = data.best_for || "—";
+        document.getElementById("avoidIf").textContent = data.avoid_if || "—";
+
+        // Prose
+        document.getElementById("companyRead").textContent = data.company_read || "—";
+        document.getElementById("coverLetter").textContent = data.cover_letter_angle || "—";
+        document.getElementById("negotiationTip").textContent = data.negotiation_tip || "—";
+
+        results.style.display = "flex";
+        results.scrollIntoView({ behavior: "smooth" });
+
+      } catch (err) {
+        alert("Something went wrong. Is the server running?");
+      } finally {
+        btn.disabled = false;
+        loader.style.display = "none";
+      }
+    }
+  </script>
+
+</body>
+</html>
