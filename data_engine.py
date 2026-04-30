@@ -7,9 +7,9 @@ import re
 def load_and_preprocess(postings_path, salaries_path):
     print("Preprocessing datasets...")
 
-    df = pd.read_csv(postings_path, on_bad_lines='skip', low_memory=False, 
+    df = pd.read_csv(postings_path, on_bad_lines='skip',
                  engine='python', encoding='utf-8', encoding_errors='replace')
-    ds = pd.read_csv(salaries_path, on_bad_lines='skip', low_memory=False,
+ds = pd.read_csv(salaries_path, on_bad_lines='skip',
                  engine='python', encoding='utf-8', encoding_errors='replace')
 
     def normalize(row):
